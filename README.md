@@ -19,7 +19,13 @@ Because reports are immutable, report pages are cached on Netlify's CDN with dur
 ## Layout
 
 ```
-public/                  static filing desk: index.html, styles.css, app.js
+index.html               entry for the filing desk
+web/
+  home.tsx               the filing desk and the register (React)
+  report.tsx             actions, notices and chart tooltips added to a served report
+  components/ui/         shadcn/ui components, themed to the report
+  styles.css             design tokens (Tailwind theme) and the report's print-first styles
+public/                  fonts, favicon, social image, 404 page
 netlify/functions/
   file-report.mts        POST /api/reports   fetch, draft, file
   report.mts             GET  /r/:id         server-rendered report page
@@ -30,11 +36,12 @@ src/
   stats.ts               streaks, quiet stretches, peaks, segments
   letter.ts              AI Gateway draft, validation, house-style fallback
   render.ts              the report as HTML and inline SVG
+  chart.ts               chart geometry shared by the server and the browser
   db.ts                  queries
 test/                    node:test unit tests
 ```
 
-No framework and no client-side dependencies. The pages are plain HTML and CSS with two self-hosted typefaces; the charts are SVG rendered on the server.
+The filing desk is a small React app built with Vite, Tailwind and shadcn/ui components. Report pages are rendered on the server as plain HTML and inline SVG, so a filed report reads, prints and shares without JavaScript; the browser script only adds the copy, share and print actions and the tooltips on the weekly chart. Two self-hosted typefaces, no third-party requests apart from the registrant's avatar.
 
 ## Guard rails
 

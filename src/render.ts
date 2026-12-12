@@ -1,7 +1,8 @@
 import type { Report } from "./db.ts";
 import type { Stats } from "./stats.ts";
 import { HOUSE_WRITER } from "./letter.ts";
-import { esc, filingNo, fmtDate, fmtInt, MONTHS_SHORT, ticker, WEEKDAYS } from "./format.ts";
+import { esc, filingNo, fmtDate, fmtInt, ticker, WEEKDAYS } from "./format.ts";
+import { weeklyGeometry } from "./chart.ts";
 
 const SITE = "Dear Shareholders";
 
@@ -24,14 +25,14 @@ ${opts.noindex ? '<meta name="robots" content="noindex">\n' : ""}<link rel="cano
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/assets/style.css">
 </head>`;
 }
 
 function masthead(actions: string): string {
   return `<header class="masthead">
-  <a class="brand" href="/">${SITE}<span class="brand-sub">Office of Annual Reports</span></a>
-  <nav class="masthead-actions" aria-label="Report actions">${actions}</nav>
+  <a class="brand" href="/">${SITE}</a>
+  <nav class="masthead-actions" aria-label="Report actions" data-report-actions="masthead">${actions}</nav>
 </header>`;
 }
 
@@ -40,7 +41,7 @@ function range(s: { days: number; start: string; end: string }): string {
 }
 
 function row(label: string, value: string, note = "", cls = ""): string {
-  return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${esc(label)}</th><td class="fig">${esc(value)}</td><td class="note">${esc(note)}</td></tr>`;
+  return `<tr${cls ? ` class="${cls}"` : ""}><th scope="row">${esc(label)}${note ? `<span class="note-inline">${esc(note)}</span>` : ""}</th><td class="fig">${esc(value)}</td><td class="note">${esc(note)}</td></tr>`;
 }
 
 function statement(s: Stats): string {
@@ -77,54 +78,27 @@ ${rows.join("\n")}
 </table>`;
 }
 
-/** Exhibit A: one bar per week of the year. */
+/** Exhibit A: one bar per week of the year. The browser script adds tooltips to it. */
 function weeklyChart(s: Stats): string {
-  const weeks = s.weeks;
-  const n = 53;
-  const bw = 9;
-  const gap = 3;
-  const h = 132;
-  const top = 24;
-  const width = n * (bw + gap) - gap;
-  const max = Math.max(1, ...weeks);
-  let bars = "";
-  for (let i = 0; i < n; i++) {
-    const v = weeks[i];
-    const x = i * (bw + gap);
-    if (v === undefined) {
-      bars += `<rect class="bar-future" x="${x}" y="${top + h - 1}" width="${bw}" height="1"/>`;
-      continue;
-    }
-    const bh = v === 0 ? 1 : Math.max(2, Math.round((v / max) * h));
-    const peak = s.peakWeek?.index === i;
-    bars += `<rect class="${v === 0 ? "bar-zero" : peak ? "bar bar-peak" : "bar"}" x="${x}" y="${top + h - bh}" width="${bw}" height="${bh}"><title>Week of ${esc(fmtDate(weekStart(s, i)))}: ${fmtInt(v)}</title></rect>`;
-  }
-  let labels = "";
-  for (let m = 0; m < 12; m++) {
-    const dayOfYear = Math.floor((Date.UTC(s.year, m, 1) - Date.UTC(s.year, 0, 1)) / 86400000);
-    const x = Math.floor(dayOfYear / 7) * (bw + gap);
-    labels += `<text class="${m % 2 ? "axis axis-alt" : "axis"}" x="${x}" y="${top + h + 19}">${MONTHS_SHORT[m]}</text>`;
-  }
-  let callout = "";
-  if (s.peakWeek) {
-    const cx = s.peakWeek.index * (bw + gap) + bw / 2;
-    const anchor = cx > width * 0.75 ? "end" : cx < width * 0.25 ? "start" : "middle";
-    callout = `<text class="callout" x="${cx}" y="14" text-anchor="${anchor}">${fmtInt(s.peakWeek.count)} in the week of ${esc(fmtDate(s.peakWeek.start))}</text>`;
-  }
+  const g = weeklyGeometry(s.weeks, s.year, s.peakWeek?.index ?? null);
+  const cls = { bar: "bar", peak: "bar bar-peak", zero: "bar-zero", future: "bar-future" } as const;
+  const bars = g.bars
+    .map((b) => `<rect class="${cls[b.kind]}" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}">${b.label ? `<title>${esc(b.label)}</title>` : ""}</rect>`)
+    .join("");
+  const labels = g.months.map((m) => `<text class="${m.alt ? "axis axis-alt" : "axis"}" x="${m.x}" y="${m.y}">${m.text}</text>`).join("");
+  const callout = g.callout ? `<text class="callout" x="${g.callout.x}" y="${g.callout.y}" text-anchor="${g.callout.anchor}">${esc(g.callout.text)}</text>` : "";
+  const data = esc(JSON.stringify({ weeks: s.weeks, year: s.year, peak: s.peakWeek?.index ?? null }));
   return `<figure class="exhibit exhibit-wide">
-<figcaption><span class="exhibit-tag">Exhibit A</span> Weekly contributions, FY${s.year}</figcaption>
-<svg class="chart" viewBox="0 0 ${width} ${top + h + 26}" role="img" aria-label="Bar chart of contributions per week across ${s.year}. The best week had ${s.peakWeek ? fmtInt(s.peakWeek.count) : 0} contributions.">
-<line class="baseline" x1="0" x2="${width}" y1="${top + h + 0.5}" y2="${top + h + 0.5}"/>
+<figcaption><b>Exhibit A.</b> Weekly contributions, FY${s.year}</figcaption>
+<div data-weekly-chart="${data}">
+<svg class="chart" viewBox="0 0 ${g.width} ${g.height}" role="img" aria-label="${esc(g.summary)}">
+<line class="baseline" x1="0" x2="${g.width}" y1="${g.baselineY}" y2="${g.baselineY}"/>
 ${bars}
 ${labels}
 ${callout}
 </svg>
+</div>
 </figure>`;
-}
-
-function weekStart(s: Stats, index: number): string {
-  const d = new Date(Date.UTC(s.year, 0, 1 + index * 7));
-  return d.toISOString().slice(0, 10);
 }
 
 /** Exhibit B: output by weekday, Monday first. */
@@ -145,7 +119,7 @@ function weekdayChart(s: Stats): string {
     })
     .join("");
   return `<figure class="exhibit exhibit-narrow">
-<figcaption><span class="exhibit-tag">Exhibit B</span> Output by day of the week</figcaption>
+<figcaption><b>Exhibit B.</b> Output by day of the week</figcaption>
 <svg class="chart" viewBox="0 0 ${width} ${order.length * rowH}" role="img" aria-label="Contributions by weekday: ${order.map((d) => `${WEEKDAYS[d]} ${fmtInt(s.weekdays[d])}`).join(", ")}.">
 ${rows}
 </svg>
@@ -163,10 +137,10 @@ function segments(s: Stats): string {
     )
     .join("\n");
   const langs = s.languages.length
-    ? `<p class="langs"><span class="label">Working languages</span> ${s.languages.map((l) => `${esc(l.name)} <span class="fig">${Math.round(l.share * 100)}%</span>`).join('<span class="sep"> / </span>')}</p>`
+    ? `<p class="aside-line"><span class="label">Working languages:</span> ${s.languages.map((l) => `${esc(l.name)} <span class="fig">${Math.round(l.share * 100)}%</span>`).join(", ")}</p>`
     : "";
   const launches = s.launches.length
-    ? `<p class="langs"><span class="label">Brought to market in ${s.year}</span> ${s.launches.map((l) => esc(l.name.split("/")[1] ?? l.name)).join('<span class="sep"> / </span>')}</p>`
+    ? `<p class="aside-line"><span class="label">Brought to market in ${s.year}:</span> ${s.launches.map((l) => esc(l.name.split("/")[1] ?? l.name)).join(", ")}</p>`
     : "";
   return `<table class="statement segments">
 <caption>${byCommits ? "Public repositories by commits in the year" : "Public repositories by stars held"}</caption>
@@ -193,11 +167,11 @@ export function renderReport(r: Report, origin: string): string {
 
   return `${head({ title, description: l.headline, path: `/r/${r.id}`, origin })}
 <body class="report-page">
-${masthead(`<button type="button" class="link-btn" data-copy-link>Copy link</button><button type="button" class="link-btn" data-print>Print</button><a class="link-btn link-btn-strong" href="/">File your own</a>`)}
+${masthead(`<a href="/">File your own</a>`)}
 <main class="sheet">
 <article>
 <section class="cover">
-  <p class="kicker">Annual Report <span class="sep">/</span> Fiscal Year ${s.year}</p>
+  <p class="doc-title">Annual Report, Fiscal Year ${s.year}</p>
   <div class="cover-id">
     <img class="seal" src="${esc(s.avatarUrl)}" alt="" width="72" height="72" loading="eager" referrerpolicy="no-referrer">
     <h1>${esc(company)}</h1>
@@ -212,33 +186,33 @@ ${masthead(`<button type="button" class="link-btn" data-copy-link>Copy link</but
 </section>
 
 <section aria-labelledby="h-highlights">
-  <h2 id="h-highlights"><span class="num">1</span>Financial highlights</h2>
+  <h2 id="h-highlights"><span class="num">1.</span>Financial highlights</h2>
   ${statement(s)}
   ${weeklyChart(s)}
 </section>
 
 <section aria-labelledby="h-letter" class="letter">
-  <h2 id="h-letter"><span class="num">2</span>Letter to shareholders</h2>
+  <h2 id="h-letter"><span class="num">2.</span>Letter to shareholders</h2>
   <p class="salutation">Dear shareholders,</p>
   ${l.letter.map((p) => `<p>${esc(p)}</p>`).join("\n  ")}
   <p class="signature"><span class="sig-name">${esc(r.displayName)}</span><span class="sig-role">Chief Executive, Chair of the Board and sole employee</span></p>
 </section>
 
 <section aria-labelledby="h-segments">
-  <h2 id="h-segments"><span class="num">3</span>Segment reporting</h2>
+  <h2 id="h-segments"><span class="num">3.</span>Segment reporting</h2>
   ${segments(s)}
   ${weekdayChart(s)}
 </section>
 
 <section aria-labelledby="h-risks">
-  <h2 id="h-risks"><span class="num">4</span>Risk factors</h2>
+  <h2 id="h-risks"><span class="num">4.</span>Risk factors</h2>
   <ol class="risks">
     ${l.risks.map((k) => `<li><h3>${esc(k.title)}</h3><p>${esc(k.body)}</p></li>`).join("\n    ")}
   </ol>
 </section>
 
 <section aria-labelledby="h-outlook">
-  <h2 id="h-outlook"><span class="num">5</span>Outlook and audit</h2>
+  <h2 id="h-outlook"><span class="num">5.</span>Outlook and audit</h2>
   <div class="two-up">
     <div><h3>Guidance for FY${s.year + 1}</h3><p>${esc(l.outlook)}</p></div>
     <div><h3>Independent auditor's opinion</h3><p>${esc(l.auditor)}</p></div>
@@ -256,8 +230,8 @@ ${masthead(`<button type="button" class="link-btn" data-copy-link>Copy link</but
 </footer>
 </article>
 </main>
-<p class="after-sheet"><a href="/">File a report for another account</a></p>
-<script src="/report.js" defer></script>
+<div class="after-sheet" data-report-actions="foot"><a href="/">File a report for another account</a></div>
+<script type="module" src="/assets/report.js"></script>
 </body>
 </html>`;
 }
@@ -265,12 +239,12 @@ ${masthead(`<button type="button" class="link-btn" data-copy-link>Copy link</but
 export function renderNotFound(origin: string, path: string): string {
   return `${head({ title: `Filing not found / ${SITE}`, description: "No report is filed under that number.", path, origin, noindex: true })}
 <body class="report-page">
-${masthead(`<a class="link-btn link-btn-strong" href="/">File a report</a>`)}
+${masthead(`<a href="/">File a report</a>`)}
 <main class="sheet sheet-short">
-  <p class="kicker">Registrar's notice</p>
+  <p class="notice">Registrar's notice</p>
   <h1>No report is filed under that number.</h1>
   <p>The link may be mistyped, or the filing may have been withdrawn. You can file a fresh report for any public GitHub account in a few seconds.</p>
-  <p><a class="button" href="/">Go to the filing desk</a></p>
+  <p><a class="plain-button" href="/">Go to the filing desk</a></p>
 </main>
 </body>
 </html>`;
@@ -279,9 +253,9 @@ ${masthead(`<a class="link-btn link-btn-strong" href="/">File a report</a>`)}
 export function renderUnavailable(origin: string, path: string): string {
   return `${head({ title: `Records room closed / ${SITE}`, description: "The records room is briefly unavailable.", path, origin, noindex: true })}
 <body class="report-page">
-${masthead(`<a class="link-btn link-btn-strong" href="/">Filing desk</a>`)}
+${masthead(`<a href="/">Filing desk</a>`)}
 <main class="sheet sheet-short">
-  <p class="kicker">Registrar's notice</p>
+  <p class="notice">Registrar's notice</p>
   <h1>The records room is briefly closed.</h1>
   <p>We could not reach the filing cabinet just now. Nothing is lost. Please reload this page in a moment.</p>
 </main>
