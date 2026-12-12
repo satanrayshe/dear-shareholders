@@ -1,0 +1,25 @@
+{
+  "name": "dear-shareholders",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An annual report to shareholders for any GitHub account's 2026.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "netlify dev",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@netlify/database": "^2.0.4",
+    "@netlify/functions": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
