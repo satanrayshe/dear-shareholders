@@ -228,99 +228,6 @@
     background: var(--green);
   }
 
-  /* ---------- Report: cover ---------- */
-
-  .cover {
-    padding-bottom: 2rem;
-  }
-  .doc-title {
-    color: var(--soft);
-    font-size: 1.05rem;
-  }
-  .cover-id {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin: 0.9rem 0 0.8rem;
-  }
-  .seal {
-    flex: none;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 50%;
-    border: 1px solid var(--ink);
-    padding: 3px;
-    background: var(--paper);
-    filter: grayscale(1) contrast(1.05);
-  }
-  .cover h1 {
-    font-size: clamp(2.1rem, 8.4vw, 4rem);
-    font-weight: 500;
-    line-height: 1.02;
-    letter-spacing: -0.022em;
-    overflow-wrap: anywhere;
-  }
-  .cover-sub {
-    color: var(--soft);
-    font-size: 1rem;
-  }
-  .headline {
-    max-width: 38rem;
-    margin: 1.5rem 0 1.75rem;
-    font-size: clamp(1.35rem, 4.6vw, 1.75rem);
-    font-style: italic;
-    line-height: 1.3;
-    text-wrap: balance;
-  }
-  .cover-meta {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem 1.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--ink);
-  }
-  .cover-meta dt {
-    color: var(--soft);
-    font-size: 0.95rem;
-  }
-  .cover-meta dd {
-    font-family: var(--font-mono);
-    font-size: 0.98rem;
-    font-weight: 500;
-  }
-  .cover-meta .rating {
-    color: var(--green);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  /* ---------- Report: sections ---------- */
-
-  .sheet section + section,
-  .colophon {
-    margin-top: 2.5rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--ink);
-  }
-  .sheet h2 {
-    margin-bottom: 1.1rem;
-    font-size: 1.6rem;
-    font-weight: 500;
-    letter-spacing: -0.012em;
-    line-height: 1.2;
-  }
-  .sheet h2 .num {
-    margin-right: 0.45em;
-    color: var(--soft);
-    font-variant-numeric: lining-nums;
-  }
-  .sheet h3 {
-    margin-bottom: 0.3rem;
-    font-size: 1.12rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
   /* ---------- Statement tables ---------- */
 
   .statement {
@@ -440,19 +347,8 @@
   .chart .bar {
     fill: var(--ink);
   }
-  .chart .bar-peak,
-  .chart .bar-weekend {
-    fill: var(--green);
-  }
-  .chart .bar-zero,
-  .chart .bar-future {
+  .chart .bar-zero {
     fill: var(--rule);
-  }
-  .chart .hit {
-    fill: transparent;
-  }
-  .chart g:hover > .bar {
-    fill: var(--green);
   }
   .chart .baseline {
     stroke: var(--ink);
@@ -463,14 +359,780 @@
     font-family: var(--font-mono);
     font-size: 11px;
   }
-  .chart .callout {
-    fill: var(--green);
+
+
+  /* ---------- The printed cover (home booklet, register wall, filing moment) ---------- */
+
+  .cv {
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 3 / 4;
+    width: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    --house: var(--ink);
+  }
+  .cv-band {
+    position: absolute;
+    inset: 0 0 36% 0;
+    background: var(--house);
+    color: var(--paper);
+    transition: background-color 500ms var(--ease-out);
+  }
+  .cv-top {
+    position: absolute;
+    inset: 6cqw 6cqw auto 6cqw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cv-mark {
+    display: block;
+    width: 11cqw;
+    height: 11cqw;
+  }
+  .cv-ticker {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 4.4cqw;
     font-weight: 500;
+    letter-spacing: 0.14em;
+  }
+  .cv-photo {
+    position: absolute;
+    top: 23cqw;
+    right: 6cqw;
+    width: 36cqw;
+    height: 36cqw;
+    overflow: hidden;
+    isolation: isolate;
+    background: color-mix(in srgb, var(--paper) 30%, var(--house));
+    outline: 1cqw solid var(--paper);
+  }
+  /* Duotone: the photograph is printed in the house ink on white. */
+  .cv-photo img,
+  .cover-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.12);
+  }
+  .cv-photo::after,
+  .cover-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--house);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .cv-photo-blank {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--paper) 16%, var(--house));
+    font-family: var(--font-mono);
+    font-size: 3cqw;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--paper) 75%, var(--house));
+  }
+  .cv-photo-blank::after {
+    content: none;
+  }
+  .cv-title {
+    position: absolute;
+    left: 6cqw;
+    bottom: 3.5cqw;
+    display: flex;
+    flex-direction: column;
+  }
+  .cv-kind {
+    font-family: var(--font-mono);
+    font-size: 3.5cqw;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 2.6cqw;
+  }
+  .cv-year {
+    font-size: 25cqw;
+    font-weight: 500;
+    line-height: 0.84;
+    letter-spacing: -0.04em;
+    font-variant-numeric: lining-nums;
+  }
+  .cv-foot {
+    position: absolute;
+    inset: 64% 0 0 0;
+    padding: 5cqw 6cqw 0;
+  }
+  .cv-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 8cqw;
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+  .cv-fig {
+    position: absolute;
+    left: 6cqw;
+    bottom: 11.5cqw;
+    font-size: 4.6cqw;
+    color: var(--soft);
+  }
+  .cv-fig b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .cv-wait {
+    font-style: italic;
+  }
+  .cv-no {
+    position: absolute;
+    left: 6cqw;
+    bottom: 5.5cqw;
+    font-family: var(--font-mono);
+    font-size: 3.5cqw;
+    color: var(--soft);
+  }
+  .cv-seal {
+    position: absolute;
+    right: 4.5cqw;
+    bottom: 4cqw;
+    width: 27cqw;
+    height: 27cqw;
   }
 
-  /* ---------- Letter ---------- */
+  /* The registrar's seal, blind-embossed into the paper. */
+  .cv-seal,
+  .seal {
+    color: rgba(27, 26, 22, 0.46);
+    transform: rotate(-12deg);
+    filter: drop-shadow(0.7px 0.9px 0 rgba(255, 255, 255, 0.95)) drop-shadow(-0.5px -0.6px 0 rgba(0, 0, 0, 0.2));
+  }
+  .cv-seal svg,
+  .seal svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- Home: the desk ---------- */
+
+  .desk {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+  .masthead-wide {
+    max-width: 78rem;
+  }
+  .hero {
+    display: grid;
+    gap: 2.75rem;
+    padding: 1.5rem 0 3.5rem;
+  }
+  .hero h1 {
+    font-size: clamp(3.1rem, 14vw, 7.2rem);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+  .hero-lede {
+    max-width: 33rem;
+    margin-top: 1.4rem;
+    font-size: clamp(1.15rem, 3.6vw, 1.4rem);
+    line-height: 1.45;
+  }
+  /* Each word sits in its own mask, with room for italic overhang and descenders. */
+  .words .w {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding: 0.08em 0.12em 0.2em;
+    margin: -0.08em -0.12em -0.2em;
+  }
+  .words .w > span {
+    display: inline-block;
+  }
+
+  .book-stage {
+    perspective: 1400px;
+    width: min(76vw, 21rem);
+    margin: 0 auto;
+  }
+  .book {
+    position: relative;
+    transform: rotate(-2.5deg);
+    transform-style: preserve-3d;
+    box-shadow: var(--shadow-lg);
+    border-radius: 2px;
+  }
+  /* The fore-edge: the pages under the cover. */
+  .book::before {
+    content: "";
+    position: absolute;
+    inset: 3px -5px -5px 3px;
+    z-index: -1;
+    border-radius: 2px;
+    background: repeating-linear-gradient(to bottom, #f4f0e6 0 1px, #d9d3c3 1px 2px);
+    box-shadow: 0 0 0 1px rgba(27, 26, 22, 0.12);
+  }
+  /* The crease where the cover folds at the spine. */
+  .book::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3.2%;
+    width: 1px;
+    background: rgba(0, 0, 0, 0.16);
+    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+  .book-cover {
+    display: block;
+    border-radius: 2px;
+    overflow: hidden;
+    transition: opacity 200ms ease;
+    text-decoration: none;
+  }
+  .book-cover[data-swapping="true"] {
+    opacity: 0;
+  }
+  .book-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: min(76vw, 21rem);
+    min-height: 2.75rem;
+    margin: 1.6rem auto 0;
+    font-size: 0.98rem;
+    color: var(--soft);
+  }
+  .book-caption b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .ripple-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    /* The canvas is tone-mapped, which darkens it a little against the printed image. */
+    filter: grayscale(1) contrast(1.12) brightness(1.18);
+    transition: opacity 240ms ease;
+  }
+  .ripple-layer.is-ready {
+    opacity: 1;
+  }
+  .ripple-layer canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .band {
+    padding: 3.5rem 0;
+    border-top: 1px solid var(--ink);
+  }
+  .band-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .band h2 {
+    font-size: clamp(2rem, 6.5vw, 3.4rem);
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: -0.022em;
+  }
+  .band-sub {
+    max-width: 30rem;
+    margin-top: 0.6rem;
+    color: var(--soft);
+  }
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.25rem;
+  }
+  .wall-item {
+    display: block;
+    text-decoration: none;
+  }
+  .wall-cover {
+    box-shadow: var(--shadow-lg);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 220ms var(--ease-out);
+  }
+  .wall-item:hover .wall-cover,
+  .wall-item:focus-visible .wall-cover {
+    transform: translateY(-6px) rotate(-1deg);
+  }
+  .wall-caption {
+    display: block;
+    margin-top: 1.1rem;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--soft);
+  }
+  .wall-caption b {
+    display: block;
+    color: var(--ink);
+    font-size: 1.05rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .method {
+    display: grid;
+    gap: 2rem;
+  }
+  .method h3 {
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .method p {
+    color: var(--soft);
+  }
+  .method .via {
+    display: block;
+    margin-bottom: 0.7rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid var(--rule-strong);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--soft);
+  }
+  .closing {
+    padding: 4rem 0 4.5rem;
+    border-top: 1px solid var(--ink);
+  }
+  .closing p:first-child {
+    font-size: clamp(2.4rem, 9vw, 5.2rem);
+    font-style: italic;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+  .closing .sig-role {
+    max-width: 28rem;
+    margin: 1rem 0 1.75rem;
+    font-size: 1.1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .desk {
+      padding: 0 2.5rem;
+    }
+    .hero {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: center;
+      gap: 3rem;
+      min-height: calc(100svh - 4.5rem);
+      padding: 2rem 0 5rem;
+    }
+    .book-stage,
+    .book-caption {
+      width: min(100%, 25.5rem);
+    }
+    .wall {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 3rem 2.5rem;
+    }
+    .method {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3rem;
+    }
+    .band {
+      padding: 5rem 0;
+    }
+  }
+  @media (min-width: 40rem) and (max-width: 59.99rem) {
+    .wall {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* ---------- Report: spreads ---------- */
+
+  .report {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 0 0.6rem;
+  }
+  .spread {
+    position: relative;
+    margin-bottom: 1rem;
+    padding: 2.25rem 1.15rem 1.25rem;
+    background: var(--paper);
+    box-shadow: var(--shadow-md);
+  }
+  .spread h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--ink);
+    font-size: clamp(1.9rem, 6vw, 2.9rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .spread h2 .num {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--house);
+  }
+  .spread h3 {
+    margin-bottom: 0.3rem;
+    font-size: 1.12rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .standfirst {
+    max-width: 36rem;
+    margin-bottom: 1.75rem;
+    font-size: 1.15rem;
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--soft);
+  }
+  .folio {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--soft);
+  }
+  .folio span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .folio span:nth-child(2) {
+    display: none;
+  }
+
+  .spread-cover {
+    padding: 0;
+    overflow: hidden;
+  }
+  .cover-band {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: clamp(21rem, 58vw, 33rem);
+    padding: 1.25rem 1.15rem 1rem;
+    background: var(--house);
+    color: var(--paper);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .cover-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cover-mark {
+    display: block;
+    width: clamp(2.75rem, 7vw, 4rem);
+    height: clamp(2.75rem, 7vw, 4rem);
+  }
+  .cover-ticker {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-align: right;
+  }
+  .cover-ticker small {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    opacity: 0.8;
+  }
+  .cover-title {
+    display: flex;
+    flex-direction: column;
+  }
+  .cover-kind {
+    font-family: var(--font-mono);
+    font-size: clamp(0.78rem, 1.6vw, 0.95rem);
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 0.9rem;
+  }
+  .cover-year {
+    font-size: clamp(5.8rem, 23vw, 13.5rem);
+    font-weight: 500;
+    line-height: 0.82;
+    letter-spacing: -0.045em;
+    font-variant-numeric: lining-nums;
+  }
+  .cover-photo {
+    position: absolute;
+    right: 1.15rem;
+    bottom: -2.5rem;
+    width: clamp(7.2rem, 27vw, 16rem);
+    height: clamp(7.2rem, 27vw, 16rem);
+    overflow: hidden;
+    isolation: isolate;
+    background: color-mix(in srgb, var(--paper) 30%, var(--house));
+    outline: 5px solid var(--paper);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .cover-body {
+    position: relative;
+    padding: 3.4rem 1.15rem 1.5rem;
+  }
+  .cover-body h1 {
+    max-width: 46rem;
+    font-size: clamp(2.3rem, 8.2vw, 4.6rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  .cover-sub {
+    margin-top: 0.7rem;
+    color: var(--soft);
+    font-size: 1rem;
+  }
+  .headline {
+    max-width: 38rem;
+    margin: 1.5rem 0 1.75rem;
+    font-size: clamp(1.35rem, 4.6vw, 1.8rem);
+    font-style: italic;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .cover-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ink);
+  }
+  .cover-meta dt {
+    color: var(--soft);
+    font-size: 0.95rem;
+  }
+  .cover-meta dd {
+    font-family: var(--font-mono);
+    font-size: 0.98rem;
+    font-weight: 500;
+  }
+  .cover-meta .rating {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--house);
+  }
+  .cover-seal {
+    width: 5.6rem;
+    height: 5.6rem;
+    margin: -3.4rem 0 0 auto;
+  }
+
+  .kpis {
+    display: grid;
+    gap: 0;
+    margin-bottom: 2.5rem;
+  }
+  .kpis > div {
+    padding: 0.9rem 0 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .kpis dt {
+    font-size: 1rem;
+    color: var(--soft);
+  }
+  .kpis dd {
+    font-size: 3rem;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .kpis .kpi-lead dd:not(.kpi-note) {
+    font-size: clamp(4.6rem, 21vw, 9rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+  }
+  .kpis dd.kpi-note {
+    margin-top: 0.3rem;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.35;
+    color: var(--soft);
+  }
+
+  .price {
+    position: relative;
+  }
+  .price:focus-visible {
+    outline-offset: 6px;
+  }
+  .chart .grid {
+    stroke: var(--rule);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .chart .line {
+    fill: none;
+    stroke: var(--house);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .chart .area {
+    fill: color-mix(in srgb, var(--house) 10%, transparent);
+  }
+  .chart .vol {
+    fill: #857f70;
+  }
+  .chart .vol-peak,
+  .chart .vol.is-on {
+    fill: var(--house);
+  }
+  .chart .dot {
+    fill: var(--house);
+    stroke: var(--paper);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .chart .dot-open {
+    fill: var(--paper);
+    stroke: var(--house);
+  }
+  .chart .mark-label {
+    fill: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .chart .mark-quiet {
+    fill: var(--soft);
+    font-weight: 400;
+  }
+  .chart .cross {
+    stroke: var(--ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .price-tip {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    padding: 0.4rem 0.6rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--shadow-md);
+  }
+  .price-tip b {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .figure-table {
+    margin-top: 1rem;
+    font-size: 0.98rem;
+  }
+  .figure-table summary {
+    width: fit-content;
+    cursor: pointer;
+    color: var(--soft);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
+    text-underline-offset: 0.18em;
+  }
+  .figure-table table {
+    max-width: 26rem;
+    margin-top: 0.75rem;
+  }
+  .figure-table th,
+  .figure-table td {
+    padding: 0.25rem 0;
+  }
+
+  .mix {
+    display: flex;
+    gap: 2px;
+    height: 1.1rem;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .mix span {
+    min-width: 3px;
+  }
+  .mix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.4rem;
+    margin-top: 0.7rem;
+    font-size: 1rem;
+  }
+  .mix-legend i {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.45rem;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .mix-legend .fig {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--soft);
+  }
+  .exhibit-pair {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .chart .bar-weekend {
+    fill: var(--house);
+  }
 
   .letter p {
     max-width: 38rem;
@@ -480,15 +1142,23 @@
   .letter p + p {
     margin-top: 1rem;
   }
+  .letter p.folio {
+    max-width: none;
+    margin-top: 2.75rem;
+    font-size: 0.72rem;
+    line-height: 1.55;
+  }
   .letter .salutation {
+    font-size: 1.5rem;
     font-style: italic;
   }
-  .letter .signature {
+  .letter .signature,
+  .audit-sign .signature {
     margin-top: 1.8rem;
   }
   .sig-name {
     display: block;
-    font-size: 1.7rem;
+    font-size: 1.9rem;
     font-style: italic;
     font-weight: 500;
     line-height: 1.2;
@@ -499,57 +1169,62 @@
     margin-top: 0.15rem;
     color: var(--soft);
     font-size: 0.98rem;
+    line-height: 1.4;
   }
 
-  /* ---------- Risks, outlook ---------- */
-
+  /* Risk factors, set the way a 10-K sets them: numbered, run-in bold titles, justified. */
   .risks {
+    max-width: 42rem;
     counter-reset: risk;
   }
   .risks li {
     position: relative;
-    max-width: 40rem;
-    padding: 0.9rem 0 0.9rem 2.4rem;
-    border-bottom: 1px solid var(--rule);
+    padding: 0 0 1.1rem 2.6rem;
     counter-increment: risk;
   }
-  .risks li:first-child {
-    padding-top: 0;
-  }
-  .risks li:last-child {
-    border-bottom: 0;
-    padding-bottom: 0;
-  }
   .risks li::before {
-    content: "4." counter(risk);
+    content: "5." counter(risk);
     position: absolute;
     left: 0;
+    top: 0.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
     color: var(--soft);
-    font-size: 1.12rem;
-    font-variant-numeric: lining-nums;
-    line-height: 1.3;
   }
   .risks p {
-    color: var(--soft);
+    text-align: justify;
+    hyphens: auto;
   }
+  .risks b {
+    font-weight: 600;
+  }
+
   .two-up {
     display: grid;
-    gap: 1.5rem;
+    gap: 2rem;
   }
   .two-up p {
     max-width: 30rem;
   }
-
-  /* ---------- Notes ---------- */
-
-  .colophon h2 {
-    margin-bottom: 0.6rem;
-    font-size: 1.12rem;
-    font-weight: 600;
-    letter-spacing: 0;
+  .audit-sign {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 30rem;
+  }
+  .audit-seal {
+    flex: none;
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+  .colophon {
+    margin-top: 2.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ink);
   }
   .colophon ol {
-    max-width: 42rem;
+    max-width: 44rem;
     padding-left: 1.3rem;
     list-style: decimal;
     color: var(--soft);
@@ -559,15 +1234,20 @@
   .colophon li + li {
     margin-top: 0.35rem;
   }
-
-  /* ---------- Small screens ---------- */
+  .after-sheet {
+    max-width: 62rem;
+    padding: 1.25rem 0.6rem 3.5rem;
+  }
 
   @media (max-width: 33.99rem) {
-    .exhibit-wide .axis,
-    .exhibit-wide .callout {
-      font-size: 18px;
+    .chart .axis,
+    .chart .mark-label {
+      font-size: 19px;
     }
-    .exhibit-wide .axis-alt {
+    .exhibit-narrow .chart .axis {
+      font-size: 11px;
+    }
+    .chart .axis-alt {
       display: none;
     }
     .segments th {
@@ -575,14 +1255,24 @@
     }
   }
 
-  /* ---------- Wider screens ---------- */
-
   @media (min-width: 34rem) {
     .cover-meta {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-right: 9rem;
     }
     .segments .lang {
       display: table-cell;
+    }
+    .folio span:nth-child(2) {
+      display: inline;
+    }
+    .cover-seal {
+      position: absolute;
+      right: 1.15rem;
+      bottom: 1.1rem;
+      width: 7.5rem;
+      height: 7.5rem;
+      margin: 0;
     }
   }
 
@@ -592,42 +1282,142 @@
       border: 1px solid var(--rule);
       border-top: 3px solid var(--ink);
     }
+    .report {
+      padding: 0 1.25rem;
+    }
+    .spread {
+      margin-bottom: 2rem;
+      padding: 4rem 4.5rem 1.5rem;
+    }
+    .spread-cover {
+      padding: 0;
+    }
+    .cover-band {
+      padding: 2.5rem 4.5rem 2rem;
+    }
+    .cover-photo {
+      right: 4.5rem;
+      bottom: -3.5rem;
+      outline-width: 8px;
+    }
+    .cover-body {
+      padding: 4.5rem 4.5rem 3rem;
+    }
+    .cover-seal {
+      right: 4.5rem;
+      bottom: 2.6rem;
+      width: 8.5rem;
+      height: 8.5rem;
+    }
     .statement .note {
       display: table-cell;
     }
     .statement .note-inline {
       display: none;
     }
+    .kpis {
+      grid-template-columns: 1.25fr 1fr;
+      column-gap: 3.5rem;
+    }
+    .kpis .kpi-lead {
+      grid-row: span 3;
+      border-bottom: 0;
+    }
+    .kpis > div:last-child {
+      border-bottom: 0;
+    }
     .two-up {
       grid-template-columns: 1fr 1fr;
-      gap: 2.5rem;
+      gap: 3.5rem;
     }
-    .seal {
-      width: 4.5rem;
-      height: 4.5rem;
+    .exhibit-pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 3.5rem;
+      align-items: start;
+    }
+    .after-sheet {
+      padding: 0.5rem 1.25rem 4rem;
     }
   }
 
-  /* ---------- Print ---------- */
+  /* ---------- Print: "save as PDF" gives the document ---------- */
 
   @media print {
     @page {
-      margin: 16mm;
+      size: A4;
+      margin: 14mm 15mm;
     }
+    html,
     body {
       background: #fff;
-      font-size: 11pt;
+    }
+    body {
+      font-size: 10.5pt;
     }
     .masthead,
     .after-sheet,
+    .figure-table,
+    .price-tip,
     [data-sonner-toaster] {
       display: none !important;
     }
-    .sheet {
+    .report {
       max-width: none;
       padding: 0;
-      border: 0;
+    }
+    .spread {
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
       background: #fff;
+      break-before: page;
+    }
+    .spread:first-child {
+      break-before: auto;
+    }
+    .spread-cover {
+      display: flex;
+      flex-direction: column;
+      min-height: 262mm;
+      overflow: visible;
+    }
+    .cover-band {
+      flex: 1;
+      min-height: 150mm;
+      padding: 12mm;
+    }
+    .cover-photo {
+      right: 12mm;
+      width: 58mm;
+      height: 58mm;
+      outline-color: #fff;
+    }
+    .cover-body {
+      padding: 20mm 0 0;
+    }
+    .cover-seal {
+      right: 0;
+      bottom: 0;
+    }
+    .cover-year {
+      font-size: 118pt;
+    }
+    .cover-body h1 {
+      font-size: 40pt;
+    }
+    .spread h2 {
+      font-size: 26pt;
+    }
+    .kpis {
+      grid-template-columns: 1.25fr 1fr;
+      column-gap: 14mm;
+    }
+    .kpis .kpi-lead {
+      grid-row: span 3;
+      border-bottom: 0;
+    }
+    .kpis .kpi-lead dd:not(.kpi-note) {
+      font-size: 72pt;
     }
     .statement .note,
     .segments .lang {
@@ -638,17 +1428,61 @@
     }
     .cover-meta {
       grid-template-columns: repeat(3, 1fr);
+      padding-right: 40mm;
     }
-    .sheet section,
+    .two-up,
+    .exhibit-pair {
+      grid-template-columns: 1fr 1fr;
+      gap: 12mm;
+    }
+    .chart .axis,
+    .chart .mark-label {
+      font-size: 11px;
+    }
+    .chart .axis-alt {
+      display: inline;
+    }
+    /* The browser numbers printed pages itself. */
+    .folio {
+      display: none;
+    }
+    .kpis {
+      margin-bottom: 8mm;
+    }
+    .kpis dd {
+      font-size: 26pt;
+    }
+    .statement th,
+    .statement td {
+      padding: 1.6mm 0;
+    }
+    .standfirst {
+      margin-bottom: 6mm;
+    }
     .risks li,
     .exhibit,
-    .statement tr {
+    .statement tr,
+    .kpis > div {
       break-inside: avoid;
     }
     a {
       text-decoration: none;
     }
+    .chart .area,
+    .chart .vol,
+    .chart .bar,
+    .chart .line,
+    .chart .dot {
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
   }
+}
+
+/* Motion: the intro waits, hidden, only while the motion code is on its way. */
+html.intro-wait .book,
+html.intro-wait .hero .words .w > span {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -658,5 +1492,11 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  .ripple-layer {
+    display: none;
+  }
+  .book {
+    transform: rotate(-2.5deg) !important;
   }
 }

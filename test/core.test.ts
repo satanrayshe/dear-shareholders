@@ -105,3 +105,21 @@ test("ids, tickers and filing numbers", () => {
   assert.equal(ticker("123"), "GHUB");
   assert.equal(filingNo(2026, 42), "2026-00042");
 });
+
+test("identity is stable per account and the cover escapes what it prints", async () => {
+  const { identity } = await import("../src/identity.ts");
+  const { coverHtml } = await import("../src/cover.ts");
+  const { priceGeometry } = await import("../src/chart.ts");
+  const a = identity("Torvalds", "Linus Torvalds");
+  assert.deepEqual(a, identity("torvalds", "Linus Torvalds"));
+  assert.equal(a.ticker, "TORV");
+  assert.equal(a.initials, "LT");
+  assert.match(a.house.ink, /^#[0-9a-f]{6}$/);
+  const html = coverHtml({ login: "x", name: '<img src=x onerror="1">', year: 2026, no: "2026-00001", total: 12 });
+  assert.ok(!html.includes("<img src=x"));
+  assert.ok(html.includes('data-state="filed"'));
+  assert.ok(coverHtml({ login: "x", name: "X", year: 2026, no: null, total: null }).includes('data-state="pending"'));
+  const g = priceGeometry([1, 0, 4, 5], 2026, 3);
+  assert.equal(g.last?.close, 10);
+  assert.ok(g.points.every((p, i, all) => i === 0 || p.y <= all[i - 1].y));
+});

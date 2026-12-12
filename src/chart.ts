@@ -1,86 +1,112 @@
-// Geometry for Exhibit A, shared by the server-rendered SVG and the
-// interactive version that adds tooltips in the browser.
+// Chart geometry shared by the server-rendered SVG and the browser script that
+// adds the crosshair.
 
 import { fmtDate, fmtInt, MONTHS_SHORT } from "./format.ts";
-
-export interface WeeklyBar {
-  index: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  kind: "bar" | "peak" | "zero" | "future";
-  label: string | null; // "Week of 30 Jul: 233"
-}
-
-export interface WeeklyGeometry {
-  width: number;
-  height: number;
-  top: number;
-  plot: number;
-  baselineY: number;
-  bars: WeeklyBar[];
-  months: { x: number; y: number; text: string; alt: boolean }[];
-  callout: { x: number; y: number; anchor: "start" | "middle" | "end"; text: string } | null;
-  summary: string;
-}
 
 export function weekStart(year: number, index: number): string {
   return new Date(Date.UTC(year, 0, 1 + index * 7)).toISOString().slice(0, 10);
 }
 
-export function weeklyGeometry(weeks: number[], year: number, peakIndex: number | null): WeeklyGeometry {
+// ---------- Exhibit A: the "share price" ----------
+// Cumulative contributions through the year, drawn the way a share price is:
+// one line on one axis, with weekly volume in its own panel underneath.
+
+export interface PricePoint {
+  index: number;
+  x: number;
+  y: number;
+  week: number; // contributions in that week
+  close: number; // cumulative total at the end of that week
+  start: string; // YYYY-MM-DD
+  volY: number;
+  volH: number;
+}
+
+export interface PriceGeometry {
+  width: number;
+  height: number;
+  plotW: number;
+  priceTop: number;
+  priceBottom: number;
+  volTop: number;
+  volBottom: number;
+  barW: number;
+  points: PricePoint[];
+  line: string;
+  area: string;
+  ticks: { y: number; label: string }[];
+  months: { x: number; text: string; alt: boolean }[];
+  peak: PricePoint | null;
+  last: PricePoint | null;
+  summary: string;
+}
+
+function niceStep(max: number): number {
+  const raw = max / 4;
+  const pow = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const unit = raw / pow;
+  return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 2.5 ? 2.5 : unit <= 5 ? 5 : 10) * pow;
+}
+
+export function priceGeometry(weeks: number[], year: number, peakIndex: number | null): PriceGeometry {
   const n = 53;
-  const bw = 9;
-  const gap = 3;
-  const plot = 132;
-  const top = 24;
-  const width = n * (bw + gap) - gap;
-  const max = Math.max(1, ...weeks);
-  const bars: WeeklyBar[] = [];
-  for (let i = 0; i < n; i++) {
-    const v = weeks[i];
-    const x = i * (bw + gap);
-    if (v === undefined) {
-      bars.push({ index: i, x, y: top + plot - 1, width: bw, height: 1, kind: "future", label: null });
-      continue;
-    }
-    const h = v === 0 ? 1 : Math.max(2, Math.round((v / max) * plot));
-    bars.push({
-      index: i,
-      x,
-      y: top + plot - h,
-      width: bw,
-      height: h,
-      kind: v === 0 ? "zero" : peakIndex === i ? "peak" : "bar",
-      label: `Week of ${fmtDate(weekStart(year, i))}: ${fmtInt(v)}`,
-    });
+  const plotW = 580;
+  const width = 640;
+  const priceTop = 18;
+  const priceBottom = 296;
+  const volTop = 328;
+  const volBottom = 384;
+  const slot = plotW / n;
+  const barW = Math.max(2, slot - 3);
+  const total = weeks.reduce((a, b) => a + b, 0);
+  const step = niceStep(Math.max(total, 4));
+  const top = Math.max(step, Math.ceil(total / step) * step);
+  const maxWeek = Math.max(1, ...weeks);
+  let running = 0;
+  const points: PricePoint[] = weeks.slice(0, n).map((week, index) => {
+    running += week;
+    const volH = week === 0 ? 0 : Math.max(1.5, (week / maxWeek) * (volBottom - volTop));
+    return {
+      index,
+      x: +((index + 0.5) * slot).toFixed(2),
+      y: +(priceBottom - (running / top) * (priceBottom - priceTop)).toFixed(2),
+      week,
+      close: running,
+      start: weekStart(year, index),
+      volY: +(volBottom - volH).toFixed(2),
+      volH: +volH.toFixed(2),
+    };
+  });
+  const line = points.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join("");
+  const last = points[points.length - 1] ?? null;
+  const area = last ? `${line}L${last.x} ${priceBottom}L${points[0].x} ${priceBottom}Z` : "";
+  const ticks: PriceGeometry["ticks"] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    ticks.push({ y: +(priceBottom - (v / top) * (priceBottom - priceTop)).toFixed(2), label: fmtInt(v) });
   }
   const months = MONTHS_SHORT.map((text, m) => {
     const dayOfYear = Math.floor((Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / 86400000);
-    return { x: Math.floor(dayOfYear / 7) * (bw + gap), y: top + plot + 19, text, alt: m % 2 === 1 };
+    return { x: +((dayOfYear / 7) * slot).toFixed(1), text, alt: m % 2 === 1 };
   });
-  let callout: WeeklyGeometry["callout"] = null;
-  if (peakIndex !== null && weeks[peakIndex] !== undefined) {
-    const cx = peakIndex * (bw + gap) + bw / 2;
-    callout = {
-      x: cx,
-      y: 14,
-      anchor: cx > width * 0.75 ? "end" : cx < width * 0.25 ? "start" : "middle",
-      text: `${fmtInt(weeks[peakIndex])} in the week of ${fmtDate(weekStart(year, peakIndex))}`,
-    };
-  }
+  const peak = peakIndex !== null ? (points[peakIndex] ?? null) : null;
   return {
     width,
-    height: top + plot + 26,
-    top,
-    plot,
-    baselineY: top + plot + 0.5,
-    bars,
+    height: 406,
+    plotW,
+    priceTop,
+    priceBottom,
+    volTop,
+    volBottom,
+    barW: +barW.toFixed(2),
+    points,
+    line,
+    area,
+    ticks,
     months,
-    callout,
-    summary: `Bar chart of contributions per week across ${year}. The best week had ${
-      peakIndex !== null ? fmtInt(weeks[peakIndex] ?? 0) : 0
-    } contributions.`,
+    peak,
+    last,
+    summary: `Line chart of cumulative contributions through ${year}, closing at ${fmtInt(total)}${
+      peak ? `, with the steepest week (${fmtInt(peak.week)}) starting ${fmtDate(peak.start)}` : ""
+    }. Weekly volume is shown as bars underneath.`,
   };
 }

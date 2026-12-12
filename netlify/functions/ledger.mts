@@ -1,12 +1,14 @@
 // GET /api/ledger  The most recent filings, one per account. Cached at the
 // edge under the "ledger" tag, which file-report purges after each new filing.
 
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 import { recentReports } from "../../src/db.ts";
 import { filingNo } from "../../src/format.ts";
 import { FISCAL_YEAR } from "../../src/github.ts";
 
-export default async () => {
+const PRODUCTION = "https://dear-shareholders.netlify.app";
+
+export default async (_req: Request, context: Context) => {
   try {
     const rows = await recentReports(10);
     return Response.json(
@@ -30,6 +32,15 @@ export default async () => {
     );
   } catch (err) {
     console.error("ledger failed:", err instanceof Error ? err.message : err);
+    // Preview deploys have no database. They show the production register, read-only.
+    if (context.deploy?.context !== "production") {
+      try {
+        const live = await fetch(`${PRODUCTION}/api/ledger`);
+        if (live.ok) return Response.json(await live.json(), { headers: { "Cache-Control": "no-store" } });
+      } catch {
+        // Fall through to the notice below.
+      }
+    }
     return Response.json({ filings: [], error: "records_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 };

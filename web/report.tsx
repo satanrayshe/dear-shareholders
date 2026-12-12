@@ -1,14 +1,19 @@
-// Adds the interactive parts to a server-rendered report page: the share,
-// copy and print actions, their confirmations, and tooltips on Exhibit A.
-// The page is complete and readable without this script.
+// Adds the interactive parts to a server-rendered report page: the share, copy
+// and print actions, their confirmations, and the crosshair on Exhibit A.
+// The page is complete, readable and printable without this script.
 
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { Icon } from "@iconify/react/offline";
+import copyIcon from "@iconify-icons/solar/copy-linear";
+import printIcon from "@iconify-icons/solar/printer-minimalistic-linear";
+import shareIcon from "@iconify-icons/solar/share-linear";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { weeklyGeometry } from "../src/chart.ts";
+import { priceGeometry } from "../src/chart.ts";
+import { fmtDate, fmtInt } from "../src/format.ts";
 import "./styles.css";
 
 async function copyLink() {
@@ -37,17 +42,27 @@ function useCanShare() {
 
 function MastheadActions() {
   return (
-    <>
-      <Button type="button" variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => void copyLink()}>
-        Copy link
-      </Button>
-      <Button type="button" variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => window.print()}>
-        Print
-      </Button>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Copy link" onClick={() => void copyLink()}>
+            <Icon icon={copyIcon} width={20} height={20} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Copy link</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Print or save as PDF" onClick={() => window.print()}>
+            <Icon icon={printIcon} width={20} height={20} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Print or save as PDF</TooltipContent>
+      </Tooltip>
       <Button asChild variant="outline" size="sm" className="ml-2">
         <a href="/">File your own</a>
       </Button>
-    </>
+    </TooltipProvider>
   );
 }
 
@@ -56,14 +71,17 @@ function FootActions() {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Button type="button" variant="outline" onClick={() => void copyLink()}>
+        <Icon icon={copyIcon} width={18} height={18} aria-hidden="true" />
         Copy link
       </Button>
       {canShare ? (
         <Button type="button" variant="outline" onClick={() => void shareLink()}>
+          <Icon icon={shareIcon} width={18} height={18} aria-hidden="true" />
           Share
         </Button>
       ) : null}
       <Button type="button" variant="outline" onClick={() => window.print()}>
+        <Icon icon={printIcon} width={18} height={18} aria-hidden="true" />
         Print or save as PDF
       </Button>
       <Button asChild>
@@ -73,43 +91,90 @@ function FootActions() {
   );
 }
 
-const BAR_CLASS = { bar: "bar", peak: "bar bar-peak", zero: "bar-zero", future: "bar-future" } as const;
+/** Crosshair and tooltip for the share-price chart. Pointer, touch and arrow keys all move it. */
+function wirePriceChart(host: HTMLElement) {
+  let data: { weeks: number[]; year: number; peak: number | null };
+  try {
+    data = JSON.parse(host.dataset.price ?? "");
+  } catch {
+    return;
+  }
+  const svg = host.querySelector("svg");
+  if (!svg || !Array.isArray(data.weeks)) return;
+  const g = priceGeometry(data.weeks, data.year, data.peak);
+  if (!g.points.length) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const line = document.createElementNS(NS, "line");
+  line.setAttribute("class", "cross");
+  line.setAttribute("y1", String(g.priceTop));
+  line.setAttribute("y2", String(g.volBottom));
+  const dot = document.createElementNS(NS, "circle");
+  dot.setAttribute("class", "dot");
+  dot.setAttribute("r", "4.5");
+  const group = document.createElementNS(NS, "g");
+  group.setAttribute("visibility", "hidden");
+  group.append(line, dot);
+  svg.append(group);
+  const tip = document.createElement("div");
+  tip.className = "price-tip";
+  tip.hidden = true;
+  host.append(tip);
+  const bars = Array.from(svg.querySelectorAll<SVGRectElement>(".vol"));
+  const barFor = new Map<number, SVGRectElement>();
+  let b = 0;
+  g.points.forEach((p) => {
+    if (p.volH) barFor.set(p.index, bars[b++]);
+  });
 
-function WeeklyChart({ weeks, year, peak }: { weeks: number[]; year: number; peak: number | null }) {
-  const g = weeklyGeometry(weeks, year, peak);
-  return (
-    <TooltipProvider delayDuration={0} skipDelayDuration={300}>
-      <svg className="chart" viewBox={`0 0 ${g.width} ${g.height}`} role="img" aria-label={g.summary}>
-        <line className="baseline" x1={0} x2={g.width} y1={g.baselineY} y2={g.baselineY} />
-        {g.bars.map((b) =>
-          b.label ? (
-            <Tooltip key={b.index}>
-              <TooltipTrigger asChild>
-                <g>
-                  {/* A full-height target, so short bars are as easy to point at as tall ones. */}
-                  <rect className="hit" x={b.x - 1.5} y={g.top} width={b.width + 3} height={g.plot} />
-                  <rect className={BAR_CLASS[b.kind]} x={b.x} y={b.y} width={b.width} height={b.height} />
-                </g>
-              </TooltipTrigger>
-              <TooltipContent side="top">{b.label}</TooltipContent>
-            </Tooltip>
-          ) : (
-            <rect key={b.index} className={BAR_CLASS[b.kind]} x={b.x} y={b.y} width={b.width} height={b.height} />
-          ),
-        )}
-        {g.months.map((m) => (
-          <text key={m.text} className={m.alt ? "axis axis-alt" : "axis"} x={m.x} y={m.y}>
-            {m.text}
-          </text>
-        ))}
-        {g.callout ? (
-          <text className="callout" x={g.callout.x} y={g.callout.y} textAnchor={g.callout.anchor}>
-            {g.callout.text}
-          </text>
-        ) : null}
-      </svg>
-    </TooltipProvider>
-  );
+  let current = -1;
+  const show = (i: number) => {
+    const p = g.points[Math.max(0, Math.min(g.points.length - 1, i))];
+    if (p.index === current) return;
+    barFor.get(current)?.classList.remove("is-on");
+    current = p.index;
+    barFor.get(current)?.classList.add("is-on");
+    line.setAttribute("x1", String(p.x));
+    line.setAttribute("x2", String(p.x));
+    dot.setAttribute("cx", String(p.x));
+    dot.setAttribute("cy", String(p.y));
+    group.setAttribute("visibility", "visible");
+    tip.innerHTML = "";
+    const value = document.createElement("b");
+    value.textContent = `${fmtInt(p.close)} to date`;
+    tip.append(value, `Week of ${fmtDate(p.start)}: +${fmtInt(p.week)}`);
+    tip.hidden = false;
+    const box = host.getBoundingClientRect();
+    const scale = box.width / g.width;
+    const left = p.x * scale;
+    const flip = left > box.width - tip.offsetWidth - 16;
+    tip.style.transform = `translate(${Math.round(flip ? left - tip.offsetWidth - 12 : left + 12)}px, ${Math.round(Math.max(0, p.y * scale - tip.offsetHeight - 10))}px)`;
+  };
+  const hide = () => {
+    barFor.get(current)?.classList.remove("is-on");
+    current = -1;
+    group.setAttribute("visibility", "hidden");
+    tip.hidden = true;
+  };
+  const fromPointer = (e: PointerEvent) => {
+    const box = host.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / box.width) * g.width;
+    show(Math.floor((x / g.plotW) * 53));
+  };
+  host.addEventListener("pointermove", fromPointer);
+  host.addEventListener("pointerdown", fromPointer);
+  host.addEventListener("pointerleave", hide);
+  host.tabIndex = 0;
+  host.setAttribute("aria-label", "Weekly figures. Use the left and right arrow keys to step through the weeks.");
+  host.addEventListener("focus", () => {
+    if (host.matches(":focus-visible")) show(current < 0 ? g.points.length - 1 : current);
+  });
+  host.addEventListener("blur", hide);
+  host.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : e.key === "Home" ? -99 : e.key === "End" ? 99 : 0;
+    if (!step) return;
+    e.preventDefault();
+    show((current < 0 ? g.points.length - 1 : current) + step);
+  });
 }
 
 function mount(node: Element | null, element: React.ReactNode) {
@@ -118,19 +183,11 @@ function mount(node: Element | null, element: React.ReactNode) {
 
 mount(document.querySelector('[data-report-actions="masthead"]'), <MastheadActions />);
 
-const foot = document.querySelector('[data-report-actions="foot"]');
 // Only real reports carry the chart; notice pages keep their plain link.
-const chart = document.querySelector<HTMLElement>("[data-weekly-chart]");
-if (chart && foot) mount(foot, <FootActions />);
-
-if (chart) {
-  try {
-    const data = JSON.parse(chart.dataset.weeklyChart ?? "") as { weeks: number[]; year: number; peak: number | null };
-    if (Array.isArray(data.weeks)) mount(chart, <WeeklyChart weeks={data.weeks} year={data.year} peak={data.peak} />);
-  } catch {
-    // The server-rendered chart stays as it is.
-  }
-}
+const price = document.querySelector<HTMLElement>("[data-price]");
+const foot = document.querySelector('[data-report-actions="foot"]');
+if (price && foot) mount(foot, <FootActions />);
+if (price) wirePriceChart(price);
 
 const toaster = document.createElement("div");
 document.body.appendChild(toaster);

@@ -49,12 +49,16 @@ export default async (req: Request, context: Context) => {
   }
 
   let pre;
+  let noDatabase = false;
   try {
     pre = await preflight(login.toLowerCase(), FRESH_HOURS, Boolean(process.env.GITHUB_TOKEN));
   } catch (err) {
     console.error("preflight failed:", err instanceof Error ? err.message : err);
-    // Preview deploys have no database. There the draft is returned unfiled, for checking.
-    if (preview) pre = { existingId: null, lastDay: 0, lifetime: 0, draftedLastDay: 0 };
+    // Preview deploys have no database. There the report is shown unfiled, for checking.
+    if (preview) {
+      noDatabase = true;
+      pre = { existingId: null, lastDay: 0, lifetime: 0, draftedLastDay: 0 };
+    }
     else return fail(503, "records_unavailable", "The filing cabinet did not open. Please try again in a moment.", why(err));
   }
   if (pre.existingId) return json(200, { id: pre.existingId, url: `/r/${pre.existingId}`, reused: true });
@@ -74,6 +78,9 @@ export default async (req: Request, context: Context) => {
     console.error("github failed:", err instanceof Error ? err.message : err);
     return fail(502, "github_down", "GitHub did not hand over the records. Please try again shortly.");
   }
+
+  // On a preview deploy the report page rebuilds itself from the public record.
+  if (noDatabase) return json(200, { id: `p-${stats.login}`, url: `/r/p-${stats.login}`, reused: false, preview: true });
 
   const draft =
     pre.draftedLastDay >= DAILY_DRAFTS

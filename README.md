@@ -21,8 +21,10 @@ Because reports are immutable, report pages are cached on Netlify's CDN with dur
 ```
 index.html               entry for the filing desk
 web/
-  home.tsx               the filing desk and the register (React)
-  report.tsx             actions, notices and chart tooltips added to a served report
+  home.tsx               the desk: the booklet, the filing form, the register wall (React)
+  report.tsx             actions, notices and the chart crosshair added to a served report
+  motion.ts              GSAP sequences and Lenis smooth scroll, loaded after first paint
+  ripple-shader.tsx      the cursor ripple on the cover photograph (WebGPU, loaded on demand)
   components/ui/         shadcn/ui components, themed to the report
   styles.css             design tokens (Tailwind theme) and the report's print-first styles
 public/                  fonts, favicon, social image, 404 page
@@ -37,11 +39,19 @@ src/
   letter.ts              AI Gateway draft, validation, house-style fallback
   render.ts              the report as HTML and inline SVG
   chart.ts               chart geometry shared by the server and the browser
+  identity.ts            a ticker, a monogram mark and a house colour for every registrant
+  cover.ts               the printed cover, one piece of markup used at every size
   db.ts                  queries
 test/                    node:test unit tests
 ```
 
-The filing desk is a small React app built with Vite, Tailwind and shadcn/ui components. Report pages are rendered on the server as plain HTML and inline SVG, so a filed report reads, prints and shares without JavaScript; the browser script only adds the copy, share and print actions and the tooltips on the weekly chart. Two self-hosted typefaces, no third-party requests apart from the registrant's avatar.
+The home page is a small React app built with Vite, Tailwind and shadcn/ui components. Report pages are rendered on the server as plain HTML and inline SVG, so a filed report reads, prints and shares without JavaScript; the browser script only adds the copy, share and print actions and the crosshair on the share-price chart. The print stylesheet sets each section on its own page, so "save as PDF" produces the document.
+
+Every registrant gets a corporate identity derived from the account name: a ticker, a monogram mark and one of eight house colours. The same identity is used on the cover, the charts and the register.
+
+Motion is GSAP throughout, with Lenis as the one smooth-scroll engine, wired to ScrollTrigger. Both are loaded after first paint. With "reduce motion" set, neither is loaded and every state is shown finished. On browsers with WebGPU, the photograph on the home page cover ripples under the cursor ([shaders](https://www.npmjs.com/package/shaders), fetched only when a pointer nears the booklet); everywhere else it is a plain image.
+
+Assets: the photographs are the registrants' own GitHub avatars, printed as duotones in CSS. Interface icons are [Solar](https://icon-sets.iconify.design/solar/) (CC BY 4.0) through Iconify. The typefaces are Newsreader and IBM Plex Mono, self-hosted. The marks, the seal and the charts are drawn by the code in `src/`.
 
 ## Guard rails
 
