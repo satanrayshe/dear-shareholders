@@ -281,10 +281,10 @@ async function viaPublic(login: string, now: Date): Promise<RawYear> {
     calendar(login, FISCAL_YEAR, today),
     calendar(login, FISCAL_YEAR - 1, priorDay).catch(() => null),
   ]);
-  if (user.status === 404 || days === null) throw new GitHubError("not_found", "No such account.");
   if (user.status === 200 && user.body?.type === "Organization") {
     throw new GitHubError("organisation", "That is an organisation.");
   }
+  if (user.status === 404 || days === null) throw new GitHubError("not_found", "No such account.");
   if (days.length === 0) throw new GitHubError("upstream", "GitHub returned an empty calendar.");
   const p = user.status === 200 ? user.body : null;
   const ownedRepos: RepoLine[] = Array.isArray(repos.body)

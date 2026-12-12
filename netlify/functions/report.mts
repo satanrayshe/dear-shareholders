@@ -7,6 +7,16 @@ import { getReport } from "../../src/db.ts";
 import { ID_RE } from "../../src/format.ts";
 import { renderNotFound, renderReport, renderUnavailable } from "../../src/render.ts";
 
+// Function responses do not pick up the [[headers]] rules in netlify.toml, so the
+// same policy is set here. The inline allowances are for the free-plan badge.
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; img-src 'self' https://avatars.githubusercontent.com data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-BkKP2XO6WOEc3kXOiLr2ZoY83hamalKjPY9xBcbXVuw='; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
 function page(html: string, status: number, cdnCache: string, extra: Record<string, string> = {}) {
   return new Response(html, {
     status,
@@ -14,6 +24,7 @@ function page(html: string, status: number, cdnCache: string, extra: Record<stri
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "public, max-age=0, must-revalidate",
       "Netlify-CDN-Cache-Control": cdnCache,
+      ...SECURITY_HEADERS,
       ...extra,
     },
   });

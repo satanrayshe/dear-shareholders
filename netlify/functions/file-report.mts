@@ -67,7 +67,7 @@ export default async (req: Request, context: Context) => {
     stats = computeStats(await fetchYear(login, process.env.GITHUB_TOKEN));
   } catch (err) {
     if (err instanceof GitHubError) {
-      if (err.code === "not_found") return fail(404, "not_found", `GitHub has no public account called "${login}".`);
+      if (err.code === "not_found") return fail(404, "not_found", `GitHub has no personal account called "${login}". Organisations cannot file here.`);
       if (err.code === "organisation") return fail(422, "organisation", "That is an organisation. This office only takes filings from individual accounts.");
       if (err.code === "rate_limited") return fail(503, "github_busy", "GitHub is rationing its records right now. Please try again in a few minutes.");
     }
