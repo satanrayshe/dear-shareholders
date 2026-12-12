@@ -50,7 +50,7 @@ export default async (req: Request, context: Context) => {
 
   let pre;
   try {
-    pre = await preflight(login.toLowerCase(), FRESH_HOURS);
+    pre = await preflight(login.toLowerCase(), FRESH_HOURS, Boolean(process.env.GITHUB_TOKEN));
   } catch (err) {
     console.error("preflight failed:", err instanceof Error ? err.message : err);
     // Preview deploys have no database. There the draft is returned unfiled, for checking.

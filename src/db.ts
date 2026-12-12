@@ -62,15 +62,17 @@ export async function getReport(id: string): Promise<Report | null> {
 
 /**
  * One round trip: the newest model-drafted filing for this login plus the counters the caps need.
- * A house-style filing is a fallback, so it never blocks a fresh attempt.
+ * A house-style filing is a fallback, so it never blocks a fresh attempt. Nor does a filing made
+ * from the thinner public record once the fuller record is available.
  */
-export async function preflight(loginLower: string, freshHours: number) {
+export async function preflight(loginLower: string, freshHours: number, fullRecordOnly: boolean) {
   const rows = (await sql()`
     SELECT
       (SELECT id FROM reports
         WHERE login_lower = ${loginLower}
           AND created_at > now() - make_interval(hours => ${freshHours})
           AND writer <> 'house-style'
+          AND (NOT ${fullRecordOnly}::boolean OR stats->>'source' = 'graphql')
         ORDER BY created_at DESC LIMIT 1) AS existing_id,
       (SELECT count(*) FROM reports WHERE created_at > now() - interval '24 hours') AS last_day,
       (SELECT count(*) FROM reports) AS lifetime,
