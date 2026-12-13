@@ -7,6 +7,7 @@ import { getReport } from "../../src/db.ts";
 import { ID_RE } from "../../src/format.ts";
 import { fetchYear, isValidLogin } from "../../src/github.ts";
 import { houseLetter, HOUSE_WRITER } from "../../src/letter.ts";
+import { isPreview, PRODUCTION_ORIGIN } from "../../src/preview.ts";
 import { computeStats } from "../../src/stats.ts";
 import { renderNotFound, renderReport, renderUnavailable } from "../../src/render.ts";
 
@@ -33,8 +34,6 @@ function page(html: string, status: number, cdnCache: string, extra: Record<stri
   });
 }
 
-const PRODUCTION = "https://dear-shareholders.netlify.app";
-
 // Preview deploys have no database. So that a preview can still be reviewed, a
 // report there is rebuilt from the public record with the house-style letter and
 // is never stored. Production never takes this path.
@@ -42,7 +41,7 @@ async function previewReport(id: string, origin: string): Promise<Response | nul
   let login = id.startsWith("p-") ? id.slice(2) : "";
   let filingNo = 0;
   if (!login) {
-    const live = await fetch(`${PRODUCTION}/api/ledger`).then((res) => res.json()).catch(() => null);
+    const live = await fetch(`${PRODUCTION_ORIGIN}/api/ledger`).then((res) => res.json()).catch(() => null);
     const row = (live?.filings ?? []).find((f: any) => f.url === `/r/${id}`);
     if (!row) return null;
     login = String(row.login);
@@ -61,7 +60,7 @@ async function previewReport(id: string, origin: string): Promise<Response | nul
 export default async (req: Request, context: Context) => {
   const url = new URL(req.url);
   const id = String(context.params.id ?? "");
-  const preview = context.deploy?.context !== "production";
+  const preview = isPreview(req, context);
   if (preview && id.startsWith("p-")) {
     try {
       return (await previewReport(id, url.origin)) ?? page(renderNotFound(url.origin, url.pathname), 404, "no-store");

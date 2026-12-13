@@ -79,6 +79,7 @@ interface Filing {
   name: string;
   total: number;
   headline: string;
+  stars?: number;
 }
 
 type RegisterState = { phase: "loading" } | { phase: "failed" } | { phase: "ready"; filings: Filing[] };
@@ -297,6 +298,8 @@ const SPECIMEN = `<div class="cv" data-state="pending" style="--house:#2f3a45"><
 function Booklet({ register, moment, motion }: { register: RegisterState; moment: Moment; motion: Motion | null }) {
   const filings = register.phase === "ready" ? register.filings : [];
   const [index, setIndex] = useState(0);
+  // The desk opens on the most-starred registrant on file; the rest follow in register order.
+  const start = useMemo(() => filings.reduce((best, f, i) => ((f.stars ?? 0) > (filings[best].stars ?? 0) ? i : best), 0), [filings]);
   const [swapping, setSwapping] = useState(false);
   const [paused, setPaused] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -304,7 +307,8 @@ function Booklet({ register, moment, motion }: { register: RegisterState; moment
   const stageRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLAnchorElement & HTMLDivElement>(null);
-  const current = filings.length ? filings[index % filings.length] : null;
+  const position = filings.length ? (start + index) % filings.length : 0;
+  const current = filings.length ? filings[position] : null;
 
   const shown = useMemo(() => {
     if (moment?.phase === "pending") return { key: "pending:" + moment.login, login: moment.login, html: coverHtml({ login: moment.login, name: moment.login, year: new Date().getUTCFullYear(), no: null, total: null }, { eager: true }), href: null as string | null, label: "" };
@@ -386,7 +390,7 @@ function Booklet({ register, moment, motion }: { register: RegisterState; moment
         ) : current ? (
           <>
             <p className="min-w-0">
-              <b>On the desk.</b> Filing {(index % filings.length) + 1} of {filings.length}, a real report from the register.
+              <b>On the desk.</b> Filing {position + 1} of {filings.length}, a real report from the register.
             </p>
             {filings.length > 1 ? (
               <span className="flex flex-none gap-1">

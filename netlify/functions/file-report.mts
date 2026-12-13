@@ -8,6 +8,7 @@ import { fetchYear, GitHubError, isValidLogin } from "../../src/github.ts";
 import { computeStats } from "../../src/stats.ts";
 import { draftLetter, houseLetter, HOUSE_WRITER } from "../../src/letter.ts";
 import { insertReport, preflight } from "../../src/db.ts";
+import { isPreview } from "../../src/preview.ts";
 import { newId } from "../../src/format.ts";
 
 // Budget guards. The site runs on a fixed monthly allowance, so each of these
@@ -27,7 +28,7 @@ function fail(status: number, error: string, message: string, detail?: unknown) 
 
 export default async (req: Request, context: Context) => {
   // Error detail is only ever shown on preview deploys.
-  const preview = context.deploy?.context !== "production";
+  const preview = isPreview(req, context);
   const why = (err: unknown) => (preview ? (err instanceof Error ? err.message : String(err)) : undefined);
   if (req.method !== "POST") return fail(405, "method", "Use POST.");
   const origin = req.headers.get("origin");

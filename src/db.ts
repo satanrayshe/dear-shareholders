@@ -20,6 +20,7 @@ export interface Report {
 }
 
 export interface LedgerRow {
+  stars: number;
   id: string;
   filingNo: number;
   login: string;
@@ -108,7 +109,8 @@ export async function insertReport(input: {
 
 export async function recentReports(limit: number): Promise<LedgerRow[]> {
   const rows = (await sql()`
-    SELECT DISTINCT ON (login_lower) id, filing_no, login, display_name, total, headline, created_at
+    SELECT DISTINCT ON (login_lower) id, filing_no, login, display_name, total, headline, created_at,
+      stats->>'starsHeld' AS stars
     FROM reports
     ORDER BY login_lower, created_at DESC
   `) as any[];
@@ -120,6 +122,7 @@ export async function recentReports(limit: number): Promise<LedgerRow[]> {
       displayName: r.display_name as string,
       total: Number(r.total),
       headline: r.headline as string,
+      stars: Number(r.stars) || 0,
       createdAt: new Date(r.created_at).toISOString(),
     }))
     .sort((a, b) => b.filingNo - a.filingNo)
